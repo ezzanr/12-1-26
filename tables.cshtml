@@ -1,0 +1,651 @@
+﻿@page
+@model Inventory_Management.Pages.tablesModel
+@{
+    ViewData["Title"] = "IT Assets - Spreadsheet View";
+    Layout = "_Layout";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ag-grid-community@31.0.1/styles/ag-grid.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ag-grid-community@31.0.1/styles/ag-theme-alpine.css">
+    <link rel="stylesheet" href="~/css/spreadsheet.css" />
+
+    <style>
+        /* Welcome Banner - Matching Dashboard Style */
+        .welcome-banner {
+            background-image: url('@Url.Content("~/img/paramit_corporation_cover.jpg")');
+            background-size: cover;
+            background-position: center;
+            position: relative;
+            border-radius: 16px;
+            padding: 3rem 2rem;
+            color: black;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            .welcome-banner::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                backdrop-filter: blur(4px);
+                -webkit-backdrop-filter: blur(4px);
+                z-index: 1;
+            }
+
+            .welcome-banner > * {
+                position: relative;
+                z-index: 2;
+                text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+            }
+
+            .welcome-banner h3 {
+                font-size: 2.2rem;
+                font-weight: 700;
+                margin-bottom: 0.5rem;
+            }
+
+            .welcome-banner p {
+                font-size: 1.1rem;
+                opacity: 0.95;
+            }
+
+        .banner-right {
+            text-align: right;
+        }
+
+        .banner-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .banner-subtitle {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        /* Toolbar Enhancements */
+        .toolbar {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .toolbar-left,
+        .toolbar-right {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.65rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+            .btn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e, #38ef7d);
+            color: white;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+            .btn-secondary:hover {
+                background: #e2e8f0;
+            }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: white;
+        }
+
+        /* Filter Dropdown */
+        .filter-dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .filter-dropdown-content {
+            display: none;
+            position: absolute;
+            background: white;
+            min-width: 200px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            border-radius: 8px;
+            z-index: 1000;
+            padding: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+            .filter-dropdown-content.show {
+                display: block;
+            }
+
+        .filter-option {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            color: #334155;
+        }
+
+            .filter-option:hover {
+                background: #f8fafc;
+            }
+
+            .filter-option.active {
+                background: linear-gradient(135deg, #667eea, #764ba2);
+                color: white;
+            }
+
+            .filter-option i {
+                width: 20px;
+            }
+
+        /* Column Picker Enhancement */
+        .column-picker {
+            position: relative;
+        }
+
+        .columns-dropdown {
+            display: none;
+            position: absolute;
+            right: 0;
+            background: white;
+            min-width: 280px;
+            max-width: 320px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            border-radius: 8px;
+            z-index: 1000;
+            padding: 1rem;
+            margin-top: 0.5rem;
+        }
+
+            .columns-dropdown.show {
+                display: block;
+            }
+
+        .column-search {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            margin-bottom: 0.75rem;
+            font-size: 0.9rem;
+        }
+
+            .column-search:focus {
+                outline: none;
+                border-color: #667eea;
+            }
+
+        .columns-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-bottom: 0.75rem;
+        }
+
+        .column-item {
+            padding: 0.5rem 0;
+        }
+
+            .column-item label {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                cursor: pointer;
+                font-size: 0.9rem;
+                color: #334155;
+            }
+
+            .column-item input[type="checkbox"] {
+                width: 18px;
+                height: 18px;
+                cursor: pointer;
+            }
+
+        .columns-actions {
+            display: flex;
+            gap: 0.5rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid #e2e8f0;
+        }
+
+            .columns-actions .btn-sm {
+                padding: 0.5rem 1rem;
+                font-size: 0.85rem;
+                flex: 1;
+            }
+
+        /* Badge */
+        .badge {
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        /* Search Box */
+        .search-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+            .search-box i {
+                position: absolute;
+                left: 1rem;
+                color: #94a3b8;
+            }
+
+            .search-box input {
+                padding: 0.65rem 1rem 0.65rem 2.5rem;
+                border: 2px solid #e2e8f0;
+                border-radius: 8px;
+                font-size: 0.9rem;
+                min-width: 250px;
+            }
+
+                .search-box input:focus {
+                    outline: none;
+                    border-color: #667eea;
+                }
+
+        /* Grid Wrapper */
+        .grid-wrapper {
+            background: white;
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            min-height: 500px;
+            position: relative;
+        }
+
+        #assetsGrid {
+            height: 600px;
+            width: 100%;
+        }
+
+        /* Empty State */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 500px;
+            color: #64748b;
+        }
+
+            .empty-state i {
+                font-size: 4rem;
+                margin-bottom: 1rem;
+                opacity: 0.3;
+            }
+
+            .empty-state h3 {
+                font-size: 1.5rem;
+                font-weight: 600;
+                margin-bottom: 0.5rem;
+            }
+
+            .empty-state p {
+                margin-bottom: 1.5rem;
+            }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            background: white;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            display: none;
+            align-items: center;
+            gap: 1rem;
+            z-index: 10000;
+            min-width: 300px;
+        }
+
+            .toast.show {
+                display: flex;
+                animation: slideIn 0.3s ease;
+            }
+
+        @@keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast-icon {
+            font-size: 1.5rem;
+        }
+
+            .toast-icon.success {
+                color: #10b981;
+            }
+
+            .toast-icon.error {
+                color: #ef4444;
+            }
+
+            .toast-icon.warning {
+                color: #f59e0b;
+            }
+
+        .toast-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .toast-message {
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+
+        /* Loading Overlay */
+        .loading {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .loading.show {
+                display: flex;
+            }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @@keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Responsive */
+        @@media (max-width: 1199px) {
+            .toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .toolbar-left,
+            .toolbar-right {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .search-box input {
+                min-width: 100%;
+            }
+        }
+
+        /* FIX: Ensure grid shows when it has the 'show' class */
+        #assetsGrid.show {
+            display: block !important;
+        }
+
+        /* FIX: Hide empty state when grid is shown */
+        .grid-wrapper:has(#assetsGrid.show) .empty-state {
+            display: none !important;
+        }
+    </style>
+}
+
+<!-- CSRF Token for POST requests -->
+<form method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+</form>
+
+<!-- Welcome Banner -->
+<div class="welcome-banner">
+    <div>
+        <h3>Asset & User List</h3>
+        <p>Spreadsheet View • Excel-like Editing & Bulk Operations</p>
+    </div>
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+    <div class="toolbar-left">
+        <button class="btn btn-success" id="addRowBtn">
+            <i class="fas fa-plus-circle"></i> Add Row
+        </button>
+        <button class="btn btn-primary" id="saveBtn">
+            <i class="fas fa-save"></i> Save Changes
+        </button>
+        <button class="btn btn-info" id="exportBtn">
+            <i class="fas fa-file-excel"></i> Export
+        </button>
+        <button class="btn btn-secondary" id="pasteBtn">
+            <i class="fas fa-paste"></i> Paste Data
+        </button>
+    </div>
+    <div class="toolbar-right">
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchInput" placeholder="Search all columns..." />
+        </div>
+
+        <!-- Status Filter -->
+        <div class="filter-dropdown">
+            <button class="btn btn-secondary" id="statusFilterBtn">
+                <i class="fas fa-filter"></i> Status
+            </button>
+            <div class="filter-dropdown-content" id="statusFilterDropdown">
+                <div class="filter-option active" data-filter="all">
+                    <i class="fas fa-list"></i> All Status
+                </div>
+                <div class="filter-option" data-filter="active">
+                    <i class="fas fa-check-circle"></i> Active
+                </div>
+                <div class="filter-option" data-filter="inactive">
+                    <i class="fas fa-pause-circle"></i> Inactive
+                </div>
+            </div>
+        </div>
+
+        <!-- Age Filter -->
+        <div class="filter-dropdown">
+            <button class="btn btn-secondary" id="ageFilterBtn">
+                <i class="fas fa-clock"></i> Age
+            </button>
+            <div class="filter-dropdown-content" id="ageFilterDropdown">
+                <div class="filter-option active" data-filter="all">
+                    <i class="fas fa-list"></i> All Ages
+                </div>
+                <div class="filter-option" data-filter="above6">
+                    <i class="fas fa-exclamation-triangle"></i> Above 6 Years
+                </div>
+                <div class="filter-option" data-filter="below6">
+                    <i class="fas fa-check"></i> Below 6 Years
+                </div>
+            </div>
+        </div>
+
+        <!-- Column Picker -->
+        <div class="column-picker">
+            <button class="btn btn-secondary" id="columnsBtn">
+                <i class="fas fa-columns"></i> Columns
+            </button>
+            <div class="columns-dropdown" id="columnsDropdown">
+                <input type="text" class="column-search" id="columnSearch" placeholder="Filter columns..." />
+                <div class="columns-list" id="columnsList">
+                    <!-- Dynamically populated by JavaScript -->
+                </div>
+                <div class="columns-actions">
+                    <button class="btn btn-sm btn-primary" id="selectAllBtn">Select All</button>
+                    <button class="btn btn-sm btn-secondary" id="deselectAllBtn">Deselect All</button>
+                </div>
+            </div>
+        </div>
+
+        <span class="badge" id="rowCountBadge">
+            <i class="fas fa-database"></i> 0 rows
+        </span>
+        <button class="btn btn-danger" id="deleteAllBtn">
+            <i class="fas fa-trash"></i> Delete All
+        </button>
+    </div>
+</div>
+
+<!-- Grid Wrapper -->
+<div class="grid-wrapper">
+    <div id="emptyState" class="empty-state">
+        <i class="fas fa-table"></i>
+        <h3>No Assets Yet</h3>
+        <p>Add rows, paste Excel data (Ctrl+V), or import to get started</p>
+        <button class="btn btn-success" id="emptyAddBtn">
+            <i class="fas fa-plus"></i> Add First Row
+        </button>
+    </div>
+    <div id="assetsGrid" class="ag-theme-alpine"></div>
+</div>
+
+<!-- Toast Notification -->
+<div class="toast" id="toast">
+    <i id="toastIcon" class="toast-icon"></i>
+    <div>
+        <div class="toast-title" id="toastTitle"></div>
+        <div class="toast-message" id="toastMessage"></div>
+    </div>
+    <button onclick="hideToast()" style="background: none; border: none; cursor: pointer; color: #94a3b8;">
+        <i class="fas fa-times"></i>
+    </button>
+</div>
+
+<!-- Loading Overlay -->
+<div class="loading" id="loading">
+    <div class="spinner"></div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/ag-grid-community@31.0.1/dist/ag-grid-community.js"></script>
+    <script src="~/js/spreadsheet.js"></script>
+
+    <script>
+        // Column picker initialization
+        function initializeColumnPicker() {
+            const columnsList = document.getElementById('columnsList');
+            if (!columnsList) return;
+
+            // Define columns that can be toggled (exclude rowNum and Actions)
+            const availableColumns = [
+                { field: 'assetName', headerName: 'Asset Name' },
+                { field: 'fortiEDR', headerName: 'FortiEDR' },
+                { field: 'osType', headerName: 'OS Type' },
+                { field: 'domain', headerName: 'Domain' },
+                { field: 'user', headerName: 'User' },
+                { field: 'os', headerName: 'OS' },
+                { field: 'model', headerName: 'Model' },
+                { field: 'manufacturer', headerName: 'Manufacturer' },
+                { field: 'type', headerName: 'Type' },
+                { field: 'ipAddress', headerName: 'IP Address' },
+                { field: 'area', headerName: 'Area' },
+                { field: 'status', headerName: 'Status' },
+                { field: 'macAddress', headerName: 'MAC Address' },
+                { field: 'purchaseDate', headerName: 'Purchase Date' },
+                { field: 'warrantyDate', headerName: 'Warranty Date' },
+                { field: 'age', headerName: 'Age' },
+                { field: 'serialNumber', headerName: 'Serial Number' },
+                { field: 'assetTag', headerName: 'Asset Tag' },
+                { field: 'remarks', headerName: 'Remarks' },
+                { field: 'location', headerName: 'Location' }
+            ];
+
+            // Clear and populate the columns list
+            columnsList.innerHTML = '';
+
+            availableColumns.forEach(col => {
+                const div = document.createElement('div');
+                div.className = 'column-item';
+
+                div.innerHTML = `
+                    <label>
+                        <input type="checkbox" data-field="${col.field}" checked>
+                        <span>${col.headerName}</span>
+                    </label>
+                `;
+
+                columnsList.appendChild(div);
+            });
+
+            console.log('Column picker initialized with', availableColumns.length, 'columns');
+        }
+
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeColumnPicker();
+        });
+    </script>
+}
